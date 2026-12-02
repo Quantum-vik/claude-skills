@@ -41,7 +41,7 @@ internet (Mermaid loads from jsdelivr).
    - Stay at container level. Class design, schemas, endpoint field lists and pseudocode belong in an LLD; point
      at it from the cover's Related row.
    Done when every section has its lead, every contents row matches its `h3`, and no `⟦…⟧` placeholder remains (the build
-   fails on any left in the HTML or a diagram source; ordinary `[brackets]` are fine).
+   fails on any left in the HTML or a diagram source, ignoring HTML comments; ordinary `[brackets]` are fine).
 4. **Draw the figures** following `reference/diagrams.md`: archify specs as
    `diagrams/<letter><n>_<topic>.<type>.json` (system context and containers are required), Mermaid `.mmd` or
    Graphviz `.dot` for what archify does not cover. Validate each archify spec until it reports 0 errors and

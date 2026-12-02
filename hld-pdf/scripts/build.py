@@ -13,34 +13,55 @@ pass 2 fills <span class="pg" data-for="ID"></span>. Leftover ⟦template placeh
 Needs: chromium, node >= 22, pdftotext + pdfinfo + pdftoppm (poppler), dot (only for .dot), the archify skill (only
 for .json; ARCHIFY_HOME, default ~/.claude/skills/archify), internet for the Mermaid CDN.
 """
-import argparse, base64, html, json, os, pathlib, re, shutil, subprocess, sys
+import argparse, base64, html, json, os, pathlib, re, shutil, signal, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ARCHIFY = pathlib.Path(os.environ.get('ARCHIFY_HOME', '~/.claude/skills/archify')).expanduser() / 'bin' / 'archify.mjs'
 ARCHIFY_TYPES = ('architecture', 'sequence', 'dataflow', 'lifecycle', 'workflow')
 MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs'
 PLACEHOLDER = re.compile(r'⟦[^⟧]*⟧?')   # template placeholders: ⟦what goes here⟧
-MARK = 'qzhldmark'                     # pass-1 heading marker: qzhldmark<id>qz
+MARK = 'qzhldmark'                     # pass-1 heading marker: qzhldmark<hex of id>qz
+HEADING = re.compile(r'<h[23]\b[^>]*>', re.I)
+ID_ATTR = re.compile(r'''\sid\s*=\s*(?:"([^"]*)"|'([^']*)')''', re.I)
+# out of flow (absolute, top-left inside a position:relative heading) and transparent; never clipped and never
+# above the heading's box, because Chromium leaves text outside the page's content area out of the PDF text layer
+MARK_STYLE = ('position:absolute;top:0;left:0;white-space:nowrap;color:transparent;text-transform:none;'
+              'font-size:1px;letter-spacing:0;font-style:normal;font-variant:normal')
 
 
 def run(cmd, timeout=240, what=None):
+    """Run cmd in its own session; on timeout SIGTERM its group (print.mjs then closes Chromium and deletes its
+    profile), SIGKILL after 5 s."""
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=timeout).stdout
-    except subprocess.TimeoutExpired:
-        sys.exit(f'{what or cmd[0]} timed out after {timeout}s')
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8',
+                             start_new_session=True)
     except FileNotFoundError:
         sys.exit(f'Missing tool: {cmd[0]}')
-    except subprocess.CalledProcessError as e:
-        sys.exit(f'{what or cmd[0]} failed:\n{(e.stderr or e.stdout).strip()}')
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        for sig, wait in ((signal.SIGTERM, 5), (signal.SIGKILL, 5)):
+            try:
+                os.killpg(p.pid, sig)
+                p.communicate(timeout=wait)
+                break
+            except ProcessLookupError:
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        sys.exit(f'{what or cmd[0]} timed out after {timeout}s')
+    if p.returncode:
+        sys.exit(f'{what or cmd[0]} failed:\n{(err or out).strip()}')
+    return out
 
 
 def render_mermaid(names, dia, build):
     if not names:
         return {}
-    # < keeps a "</script>" inside a diagram source from closing the script element
-    srcs = json.dumps([(dia / n).read_text() for n in names]).replace('<', '\\u003c')
+    # escaping < as \u003c keeps a "</script>" inside a diagram source from closing the script element
+    srcs = json.dumps([(dia / n).read_text(encoding='utf-8') for n in names]).replace('<', '\\u003c')
     page = build / 'mermaid-render.html'
-    page.write_text(f"""<!doctype html><html><body><pre id="out"></pre><script type="module">
+    page.write_text(encoding='utf-8', data=f"""<!doctype html><html><body><pre id="out"></pre><script type="module">
 import mermaid from '{MERMAID}';
 mermaid.initialize({{startOnLoad:false, theme:'neutral', securityLevel:'strict',
   flowchart:{{useMaxWidth:false, htmlLabels:true, nodeSpacing:28, rankSpacing:38, padding:10}},
@@ -54,7 +75,7 @@ document.getElementById('out').textContent=JSON.stringify(out);
 </script></body></html>""")
     res = build / 'mermaid-out.json'
     run(['node', str(HERE / 'print.mjs'), '--mermaid', str(page), str(res)], what='Mermaid render')
-    svgs = json.loads(res.read_text())
+    svgs = json.loads(res.read_text(encoding='utf-8'))
     errs = [f'  {n}: {s[:300]}' for n, s in zip(names, svgs) if s.startswith('ERROR')]
     if errs:
         sys.exit('Mermaid errors:\n' + '\n'.join(errs))
@@ -75,14 +96,14 @@ def render_archify(names, dia, build):
             errs.append(f'  {n}: name it <letter><n>_<topic>.<type>.json, type one of {", ".join(ARCHIFY_TYPES)}')
             continue
         try:
-            quality = json.loads((dia / n).read_text()).get('meta', {}).get('quality_profile', 'showcase')
+            quality = json.loads((dia / n).read_text(encoding='utf-8')).get('meta', {}).get('quality_profile', 'showcase')
         except json.JSONDecodeError as e:
             errs.append(f'  {n}: not valid JSON: {e}')
             continue
         page = out / (pathlib.Path(n).name[:-5] + '.html')
         try:
             r = subprocess.run(['node', str(ARCHIFY), 'deliver', kind, str(dia / n), str(page), '--quality', quality],
-                               capture_output=True, text=True, timeout=120)
+                               capture_output=True, text=True, encoding='utf-8', timeout=120)
         except subprocess.TimeoutExpired:
             errs.append(f'  {n}: archify deliver timed out after 120s')
             continue
@@ -93,7 +114,7 @@ def render_archify(names, dia, build):
     if errs:
         sys.exit('archify errors (fix the diagnosed subject, then rebuild):\n' + '\n'.join(errs))
     run(['node', str(HERE / 'print.mjs'), '--archify-svg', *pairs], what='archify SVG extraction')
-    return {n: pathlib.Path(pairs[2 * i + 1]).read_text() for i, n in enumerate(names)}
+    return {n: pathlib.Path(pairs[2 * i + 1]).read_text(encoding='utf-8') for i, n in enumerate(names)}
 
 
 def as_img(svg):
@@ -125,6 +146,11 @@ def inline_diagrams(text, dia, build, names):
                   lambda m: f'<div class="dia"{m.group(2)}>{place(rendered[m.group(1)])}</div>', text)
 
 
+def heading_id(tag):
+    m = ID_ATTR.search(tag)
+    return html.unescape(m.group(1) if m.group(1) is not None else m.group(2)) if m else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('doc'); ap.add_argument('out')
@@ -132,11 +158,11 @@ def main():
     ap.add_argument('--diagrams', help='diagram folder (default: <doc dir>/diagrams)')
     a = ap.parse_args()
     doc, out = pathlib.Path(a.doc).resolve(), pathlib.Path(a.out).resolve()
-    dia = pathlib.Path(a.diagrams).resolve() if a.diagrams else doc.parent / 'diagrams'
+    dia = (pathlib.Path(a.diagrams) if a.diagrams else doc.parent / 'diagrams').resolve()
     build = out.parent / '_build'
     build.mkdir(parents=True, exist_ok=True)
     # the document's own scripts never reach the print; comments are dropped so they cannot hide markup from checks
-    src = re.sub(r'<script\b.*?</script\s*>|<!--.*?-->', '', doc.read_text(), flags=re.S | re.I)
+    src = re.sub(r'<script\b.*?</script\s*>|<!--.*?-->', '', doc.read_text(encoding='utf-8'), flags=re.S | re.I)
 
     names = list(dict.fromkeys(re.findall(r'<div class="dia" data-src="([^"]+)"', src)))
     outside = [n for n in names if not (dia / n).resolve().is_relative_to(dia)]
@@ -156,7 +182,7 @@ def main():
         sys.exit(f'node >= 22 required (found {node_major})')
 
     left = [(f'{doc.name}', m.group(0)) for m in PLACEHOLDER.finditer(src)]
-    left += [(n, m.group(0)) for n in names for m in PLACEHOLDER.finditer((dia / n).read_text())]
+    left += [(n, m.group(0)) for n in names for m in PLACEHOLDER.finditer((dia / n).read_text(encoding='utf-8'))]
     if left:
         more = f'\n  … and {len(left) - 20} more' if len(left) > 20 else ''
         sys.exit(f'Template placeholders left: {len(left)} (replace every ⟦…⟧):\n'
@@ -165,7 +191,7 @@ def main():
     print_html = build / f'{out.stem}.print.html'
 
     def print_pdf(text):
-        print_html.write_text(text)
+        print_html.write_text(text, encoding='utf-8')
         run(['node', str(HERE / 'print.mjs'), str(print_html), str(out), a.footer], what='print.mjs')
 
     def page_texts():
@@ -173,24 +199,32 @@ def main():
         return [run(['pdftotext', '-f', str(p), '-l', str(p), str(out), '-']) for p in range(1, n + 1)]
 
     text = inline_diagrams(src, dia, build, names)
-    rows = re.findall(r'<span class="pg" data-for="([^"]+)"></span>', text)
-    ids = set(re.findall(r'<h[23] id="([^"]+)"', text))
+    pg = re.compile(r'<span class="pg" data-for="([^"]+)"></span>')
+    rows = [html.unescape(i) for i in pg.findall(text)]
+    ids = [i for i in map(heading_id, HEADING.findall(text)) if i is not None]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        sys.exit('Heading ids used more than once: ' + ', '.join(dup))
     if any(i not in ids for i in rows):
         sys.exit('Contents rows without an <h2|h3 id>: ' + ', '.join(i for i in rows if i not in ids))
 
-    # pass 1: a 1px marker inside each heading; pdftotext finds it on the heading's own page whatever the heading's
-    # wording, wrapping, or where else its text appears (contents, prose)
-    marked = re.sub(r'(<h[23] id="([^"]+)"[^>]*>)',
-                    lambda m: f'{m.group(1)}<span style="font-size:1px">{MARK}{m.group(2)}qz</span>', text)
-    print_pdf(marked)
+    # pass 1: an invisible, out-of-flow marker in each heading carries its id (hex, so any id survives pdftotext);
+    # the page pdftotext finds it on is the heading's page, whatever its wording, wrapping or repeats in prose
+    def mark(m):
+        i = heading_id(m.group(0))
+        return m.group(0) if i is None else f'{m.group(0)}<span style="{MARK_STYLE}">{MARK}{i.encode().hex()}qz</span>'
+    # position:relative (no layout effect) makes the heading the marker's containing block, so a heading pushed to
+    # the next page takes its marker with it
+    pass1 = HEADING.sub(mark, text).replace('</head>', '<style>h2, h3 { position: relative; }</style></head>', 1)
+    print_pdf(pass1)
     where = {}
     for n, t in enumerate(page_texts(), start=1):
-        for i in re.findall(MARK + r'(.+?)qz', re.sub(r'\s+', '', t)):
-            where.setdefault(i, n)
+        for h in re.findall(MARK + r'([0-9a-f]+)qz', re.sub(r'\s+', '', t)):
+            where.setdefault(bytes.fromhex(h).decode(), n)
     lost = [i for i in rows if i not in where]
     if lost:
         sys.exit(f'Could not find the page of: {", ".join(lost)} (heading marker missing from the pass-1 PDF)')
-    text = re.sub(r'<span class="pg" data-for="([^"]+)"></span>', lambda m: f'<span class="pg">{where[m.group(1)]}</span>', text)
+    text = pg.sub(lambda m: f'<span class="pg">{where[html.unescape(m.group(1))]}</span>', text)
     print_pdf(text)
     pages = [re.sub(r'\s+', ' ', t) for t in page_texts()]
     sparse = [i + 1 for i, t in enumerate(pages[:-1]) if len(t.split()) < 120]

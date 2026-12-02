@@ -15,12 +15,24 @@ const profile = mkdtempSync(join(tmpdir(), 'hld-cdp-'));
 // port 0: Chromium picks a free port and writes it to DevToolsActivePort; detached: own process group to kill whole
 const chrome = spawn('chromium', ['--headless=new', '--disable-gpu', '--no-sandbox', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', detached: true });
+let chromeError = null;
+chrome.on('error', (e) => { chromeError = e; });
+
+function cleanup() {
+  try { process.kill(-chrome.pid, 'SIGKILL'); } catch { /* already gone */ }
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+// build.py sends SIGTERM on a timeout: take Chromium and its profile down with us
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
+  process.on(sig, () => { cleanup(); process.exit(1); });
+}
 
 async function pageWs() {
   for (let i = 0; i < 100; i++) {
+    if (chromeError) throw new Error(`chromium could not start: ${chromeError.message}`);
     try {
       const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
-      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(2000) })).json();
       const page = list.find((t) => t.type === 'page');
       if (page) return page.webSocketDebuggerUrl;
     } catch { /* not up yet */ }
@@ -68,7 +80,11 @@ const EXTRACT = `(async () => {
 let ws;
 try {
   ws = new WebSocket(await pageWs());
-  await new Promise((r) => (ws.onopen = r));
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('DevTools websocket did not open in 10s')), 10000);
+    ws.onopen = () => { clearTimeout(t); resolve(); };
+    ws.onerror = () => { clearTimeout(t); reject(new Error('DevTools websocket failed to open')); };
+  });
   let id = 0; const waiting = new Map(); let loaded = false;
   const dialogs = [];
   ws.onmessage = (e) => {
@@ -136,7 +152,5 @@ try {
   process.exitCode = 1;
 } finally {
   ws?.close();
-  try { process.kill(-chrome.pid, 'SIGKILL'); } catch { /* already gone */ }
-  await sleep(200);
-  rmSync(profile, { recursive: true, force: true });
+  cleanup();
 }

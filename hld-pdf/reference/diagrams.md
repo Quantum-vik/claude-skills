@@ -104,6 +104,8 @@ Sequence diagrams in Mermaid: 5 or fewer participants, about 12 messages. Gantt:
 | `Mermaid errors: <file>: …` | Parse error. Common causes: unquoted text with `()`, `:` or `#` in a node label (wrap it in quotes: `A["calls f(x)"]`), and `end` used as a node id |
 | `Graphviz (<file>) failed` | `dot` syntax error; its message follows |
 | `Diagram paths must stay inside …` | `data-src` used `..` or an absolute path; diagrams live in the document's `diagrams/` |
-| `Template placeholders left` | A `⟦…⟧` remains in the HTML or a diagram source |
-| `Contents rows without an <h2\|h3 id>` / `Could not find the page of` | A `data-for` has no matching heading `id` |
+| `Template placeholders left` | A `⟦…⟧` remains in the HTML or a diagram source. The scan runs after HTML comments and `<script>`s are removed, so a `⟦…⟧` inside `<!-- … -->` does not fail |
+| `Contents rows without an <h2\|h3 id>` | A `data-for` has no `h2`/`h3` with that `id` (any attribute order, either quote style, any tag case) |
+| `Heading ids used more than once` | Two headings share an `id`; each contents row must point at one heading |
+| `Could not find the page of` | The heading exists but its invisible page marker did not reach the pass-1 PDF text; check the heading is not hidden, clipped or inside a figure |
 | `… timed out after …s` | Chromium, archify or a page load hung (for example the Mermaid CDN is unreachable) |
