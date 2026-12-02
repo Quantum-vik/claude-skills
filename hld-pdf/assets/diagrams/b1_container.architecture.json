@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "⟦System⟧ containers",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "⟦Web app⟧",
+      "sublabel": "⟦framework⟧",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "⟦API service⟧",
+      "sublabel": "⟦language · style⟧",
+      "pos": [
+        370,
+        60
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "⟦Primary store⟧",
+      "sublabel": "⟦engine⟧",
+      "pos": [
+        700,
+        60
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "bus",
+      "type": "messagebus",
+      "label": "⟦Event bus⟧",
+      "sublabel": "⟦broker⟧",
+      "pos": [
+        370,
+        230
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "⟦Worker⟧",
+      "sublabel": "⟦language⟧",
+      "pos": [
+        700,
+        230
+      ],
+      "size": [
+        190,
+        64
+      ]
+    }
+  ],
+  "boundaries": [],
+  "connections": [
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "label": "JSON",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-store",
+      "from": "api",
+      "to": "store",
+      "label": "read/write"
+    },
+    {
+      "id": "api-bus",
+      "from": "api",
+      "to": "bus",
+      "label": "publish",
+      "variant": "dashed",
+      "labelDy": 24
+    },
+    {
+      "id": "bus-worker",
+      "from": "bus",
+      "to": "worker",
+      "label": "consume"
+    }
+  ]
+}

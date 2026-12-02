@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "⟦System⟧ context",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "user", "type": "external", "label": "⟦Primary user⟧", "sublabel": "⟦role⟧ · browser", "pos": [40, 230], "size": [190, 64] },
+    { "id": "ops", "type": "external", "label": "⟦Operator⟧", "sublabel": "⟦role⟧ · admin UI", "pos": [40, 400], "size": [190, 64] },
+    { "id": "system", "type": "backend", "label": "⟦System in scope⟧", "sublabel": "⟦one-line purpose⟧", "pos": [370, 230], "size": [190, 64] },
+    { "id": "idp", "type": "security", "label": "⟦Identity provider⟧", "sublabel": "⟦external · owner⟧", "pos": [700, 60], "size": [190, 64] },
+    { "id": "partner", "type": "external", "label": "⟦Partner system⟧", "sublabel": "⟦external · owner⟧", "pos": [700, 230], "size": [190, 64] },
+    { "id": "notify", "type": "cloud", "label": "⟦Notification service⟧", "sublabel": "⟦internal · owner⟧", "pos": [700, 400], "size": [190, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "⟦Organisation boundary⟧", "wraps": ["system", "notify"] }
+  ],
+  "connections": [
+    { "id": "user-uses", "from": "user", "to": "system", "label": "uses", "variant": "emphasis" },
+    { "id": "ops-runs", "from": "ops", "to": "system", "label": "operates" },
+    { "id": "sign-in", "from": "system", "to": "idp", "label": "sign-in", "variant": "security", "fromSide": "top", "toSide": "left" },
+    { "id": "partner-calls", "from": "system", "to": "partner", "label": "orders" },
+    { "id": "notify-send", "from": "system", "to": "notify", "label": "events", "variant": "dashed" }
+  ]
+}

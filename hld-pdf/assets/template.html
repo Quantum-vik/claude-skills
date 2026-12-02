@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⟦System⟧ — High-Level Design</title>
+<style>
+  :root { --ink:#1b1f24; --muted:#57606a; --rule:#d0d7de; --accent:#0b5cad; --tint:#eef4fb; --warn:#9a6700; --warntint:#fff8e5; --code:#f5f7f9; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Noto Sans", "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; font-size: 9.3pt; line-height: 1.42; margin: 0; }
+  main { margin: 0 auto; }
+  h1 { font-size: 21pt; margin: 0 0 1.5mm; line-height: 1.15; }
+  h2 { font-size: 13.5pt; margin: 6mm 0 2.5mm; padding: 1.6mm 2.5mm; color: #fff; background: var(--accent); border-radius: 2px; break-after: avoid; }
+  h3 { font-size: 11.2pt; margin: 5mm 0 1.8mm; padding-bottom: 0.8mm; border-bottom: 1px solid var(--rule); color: var(--accent); break-after: avoid; }
+  h4 { font-size: 9.8pt; margin: 3.5mm 0 1.2mm; break-after: avoid; }
+  p { margin: 0 0 2mm; }
+  ul, ol { margin: 0 0 2.2mm; padding-left: 5.5mm; }
+  li { margin: 0 0 0.6mm; }
+  code { font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 7.9pt; background: var(--code); padding: 0 1px; border-radius: 2px; }
+  pre { font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 7.4pt; line-height: 1.36; background: var(--code); border: 1px solid var(--rule); border-radius: 3px; padding: 2.4mm 3mm; white-space: pre-wrap; word-break: break-word; margin: 0 0 2.6mm; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 0.8mm 0 3mm; font-size: 8.1pt; line-height: 1.33; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid var(--rule); padding: 1.1mm 1.6mm; vertical-align: top; text-align: left; }
+  th { background: var(--tint); font-weight: 600; }
+  td code, th code { font-size: 7.4pt; }
+  .meta { font-size: 8.4pt; }
+  .meta td:first-child { width: 30mm; font-weight: 600; background: var(--tint); }
+  .sub { font-size: 11pt; color: var(--muted); margin: 0 0 4mm; }
+  .tag { display: inline-block; font-size: 7.4pt; border: 1px solid var(--rule); border-radius: 3px; padding: 0 1.2mm; color: var(--muted); margin-bottom: 2mm; }
+  .lead { font-size: 9.8pt; }
+  .note { border-left: 3px solid var(--accent); background: var(--tint); padding: 1.6mm 2.6mm; margin: 0 0 2.6mm; break-inside: avoid; }
+  .warn { border-left: 3px solid var(--warn); background: var(--warntint); padding: 1.6mm 2.6mm; margin: 0 0 2.6mm; break-inside: avoid; }
+  figure { margin: 1.5mm 0 3.5mm; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 7.9pt; color: var(--muted); margin-top: 1.2mm; }
+  .dia { display: flex; justify-content: center; }
+  .dia :is(svg, img) { max-width: var(--w, 100%); max-height: var(--h, 225mm); width: auto; height: auto; }
+  .dia[style*="--h"] :is(svg, img) { height: var(--h); }
+  .dia[style*="--w"] :is(svg, img) { width: var(--w); }
+  .split { display: grid; grid-template-columns: var(--left, 70mm) 1fr; gap: 5mm; align-items: start; break-inside: avoid; }
+  .split figure { margin-top: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .toc { columns: 2; column-gap: 8mm; font-size: 8.6pt; margin-top: 1mm; }
+  .toc .part { font-weight: 700; color: var(--accent); margin: 1.6mm 0 0.6mm; break-after: avoid; }
+  .toc .row { display: flex; gap: 2mm; break-inside: avoid; line-height: 1.5; }
+  .toc .row a { color: var(--ink); text-decoration: none; }
+  .toc .row .dots { flex: 1; border-bottom: 1px dotted #9aa4ae; transform: translateY(-1.2mm); }
+  .toc .pg { min-width: 5mm; text-align: right; color: var(--muted); }
+  .uml-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm; margin: 1mm 0 3mm; }
+  .uml { border: 1px solid #8c959f; border-radius: 2px; font-size: 7.4pt; line-height: 1.32; break-inside: avoid; background: #fff; }
+  .uml .hd { background: var(--tint); border-bottom: 1px solid #8c959f; text-align: center; padding: 1mm; }
+  .uml .hd .st { display: block; font-style: italic; color: var(--muted); font-size: 6.8pt; }
+  .uml .hd b { font-size: 8.2pt; }
+  .uml.opt .hd { background: #f3f4f6; }
+  .uml ul { list-style: none; padding: 1.2mm 1.8mm; margin: 0; }
+  .uml li { margin: 0 0 0.4mm; font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 6.8pt; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- COVER: tag, title, subtitle -->
+<div class="tag">Engineering Design · High-Level Design (HLD)</div>
+<h1>⟦System or feature⟧ — High-Level Design</h1>
+<div class="sub">⟦One line: what is being built, for whom, and the architectural shape⟧</div>
+<!-- COVER: meta table (4 columns; the last rows span full width) -->
+<table class="meta">
+  <tr><td>Ticket</td><td>⟦MV-0000 / epic⟧</td><td style="width:26mm;font-weight:600;background:var(--tint)">Status</td><td>⟦Draft · In review · Approved · Superseded⟧</td></tr>
+  <tr><td>Owners</td><td>⟦Author(s), team⟧</td><td style="font-weight:600;background:var(--tint)">Date</td><td>⟦DD Mon YYYY⟧ · v⟦0.1⟧</td></tr>
+  <tr><td>Approvers</td><td colspan="3">⟦Name (role) — one accountable approver per concern: architecture, security, operations⟧</td></tr>
+  <tr><td>Audience</td><td colspan="3">⟦Architects, engineering leads, product, security, SRE; who must read it before approval⟧</td></tr>
+  <tr><td>Scope</td><td colspan="3">⟦What this HLD decides: boundary, containers, integrations, quality targets, rollout. Not covered: class design, schemas, endpoint specs (→ LLD)⟧</td></tr>
+  <tr><td>Related</td><td colspan="3">⟦PRD / requirements, ADRs, LLDs, API contracts, threat model — links or paths⟧</td></tr>
+</table>
+
+<!-- CONTENTS: .part groups, .row entries; data-for must equal a heading id, page numbers are filled by build.py -->
+<h4 style="margin-top:2mm">Contents</h4>
+<div class="toc">
+  <div class="part">Part A — Context</div>
+  <div class="row"><a href="#s1">1. Document control</a><span class="dots"></span><span class="pg" data-for="s1"></span></div>
+  <div class="row"><a href="#s2">2. Overview</a><span class="dots"></span><span class="pg" data-for="s2"></span></div>
+  <div class="row"><a href="#s3">3. Context and scope</a><span class="dots"></span><span class="pg" data-for="s3"></span></div>
+  <div class="row"><a href="#s4">4. Goals and non-goals</a><span class="dots"></span><span class="pg" data-for="s4"></span></div>
+  <div class="row"><a href="#s5">5. Constraints, assumptions and dependencies</a><span class="dots"></span><span class="pg" data-for="s5"></span></div>
+  <div class="part">Part B — Architecture</div>
+  <div class="row"><a href="#s6">6. Solution strategy</a><span class="dots"></span><span class="pg" data-for="s6"></span></div>
+  <div class="row"><a href="#s7">7. Structure</a><span class="dots"></span><span class="pg" data-for="s7"></span></div>
+  <div class="row"><a href="#s8">8. Behaviour</a><span class="dots"></span><span class="pg" data-for="s8"></span></div>
+  <div class="row"><a href="#s9">9. Deployment</a><span class="dots"></span><span class="pg" data-for="s9"></span></div>
+  <div class="row"><a href="#s10">10. Data and integrations</a><span class="dots"></span><span class="pg" data-for="s10"></span></div>
+  <div class="row"><a href="#s11">11. Alternatives and decisions</a><span class="dots"></span><span class="pg" data-for="s11"></span></div>
+  <div class="part">Part C — Quality attributes</div>
+  <div class="row"><a href="#s12">12. Quality scenarios</a><span class="dots"></span><span class="pg" data-for="s12"></span></div>
+  <div class="row"><a href="#s13">13. Risks, debt and open questions</a><span class="dots"></span><span class="pg" data-for="s13"></span></div>
+  <div class="part">Part D — Delivery</div>
+  <div class="row"><a href="#s14">14. Rollout and capacity</a><span class="dots"></span><span class="pg" data-for="s14"></span></div>
+  <div class="part">Appendix</div>
+  <div class="row"><a href="#glossary">Glossary</a><span class="dots"></span><span class="pg" data-for="glossary"></span></div>
+</div>
+
+<!-- ======================================================================================= -->
+<h2>Part A — Context</h2>
+
+<h3 id="s1">1. Document control</h3>
+<p class="lead">⟦Who signs this off and how it has changed. Approvers answer “yes” or “not yet, because …”.⟧</p>
+<table>
+<thead><tr><th style="width:38mm">Approver</th><th style="width:34mm">Concern</th><th style="width:24mm">Decision</th><th>Condition or comment</th></tr></thead>
+<tbody>
+<tr><td>⟦Name⟧</td><td>⟦Architecture⟧</td><td>⟦Yes · Not yet⟧</td><td>⟦What must change before “yes”⟧</td></tr>
+<tr><td>⟦Name⟧</td><td>⟦Security⟧</td><td>⟦Yes · Not yet⟧</td><td>⟦—⟧</td></tr>
+</tbody></table>
+<table>
+<thead><tr><th style="width:18mm">Version</th><th style="width:26mm">Date</th><th style="width:34mm">Author</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>⟦0.1⟧</td><td>⟦DD Mon YYYY⟧</td><td>⟦Name⟧</td><td>⟦First draft for review⟧</td></tr>
+</tbody></table>
+
+<h3 id="s2">2. Overview</h3>
+<p class="lead">⟦One or two paragraphs for a reader who stops here: what is being built, why now, and the shape of the solution in one sentence.⟧</p>
+<p>⟦The problem in business terms, who has it, and what changes for them when this ships. No technology detail beyond the one-line shape.⟧</p>
+<div class="note"><b>⟦Decision asked for.⟧</b> ⟦What the approvers are being asked to agree to.⟧</div>
+
+<h3 id="s3">3. Context and scope</h3>
+<p class="lead">⟦The system as a black box: its users and the external systems it talks to. Objective facts, not requirements. No protocols or internals on the diagram (C4 level 1).⟧</p>
+<figure>
+<div class="dia" data-src="a1_context.architecture.json" style="--w:160mm"></div>
+<figcaption>Figure A1 — ⟦System context: who uses the system and which systems it depends on⟧</figcaption>
+</figure>
+<table>
+<thead><tr><th style="width:36mm">Neighbour</th><th style="width:24mm">Direction</th><th>Data exchanged</th><th style="width:30mm">Owner aware?</th></tr></thead>
+<tbody>
+<tr><td>⟦External system⟧</td><td>⟦in · out · both⟧</td><td>⟦What business data crosses the boundary⟧</td><td>⟦Yes · Not yet⟧</td></tr>
+</tbody></table>
+<div class="two">
+<div><h4>In scope</h4><ul><li>⟦Capability inside the boundary.⟧</li></ul></div>
+<div><h4>Out of scope</h4><ul><li>⟦Neighbouring capability someone might assume is included.⟧</li></ul></div>
+</div>
+
+<h3 id="s4">4. Goals and non-goals</h3>
+<p class="lead">⟦Outcomes this design must deliver, each measurable; and plausible goals deliberately not pursued.⟧</p>
+<table>
+<thead><tr><th style="width:12mm">#</th><th>Goal</th><th style="width:46mm">Measure</th></tr></thead>
+<tbody>
+<tr><td>G1</td><td>⟦Outcome⟧</td><td>⟦Number with a unit⟧</td></tr>
+</tbody></table>
+<h4>Non-goals</h4>
+<ul><li>⟦A plausible goal we refuse, and why — not “must not crash”.⟧</li></ul>
+
+<h3 id="s5">5. Constraints, assumptions and dependencies</h3>
+<p class="lead">⟦Limits we did not choose, facts we are treating as true, and systems we need.⟧</p>
+<table>
+<thead><tr><th style="width:26mm">Kind</th><th>Item</th><th style="width:58mm">Consequence for the design</th></tr></thead>
+<tbody>
+<tr><td>Constraint</td><td>⟦Regulatory, platform, budget, team or deadline limit⟧</td><td>⟦What it rules out⟧</td></tr>
+<tr><td>Assumption</td><td>⟦Fact relied on⟧</td><td>⟦What breaks if it is false⟧</td></tr>
+<tr><td>Dependency</td><td>⟦System or team, and whether its owner has agreed⟧</td><td>⟦What we need from it, by when⟧</td></tr>
+</tbody></table>
+
+<!-- ======================================================================================= -->
+<h2>Part B — Architecture</h2>
+
+<h3 id="s6">6. Solution strategy</h3>
+<p class="lead">⟦The three to five decisions that shape everything else, each with the trade-off it accepts.⟧</p>
+<table>
+<thead><tr><th style="width:42mm">Driver</th><th>Approach</th><th style="width:52mm">Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>⟦Goal G1 or constraint⟧</td><td>⟦Architectural choice⟧</td><td>⟦What we give up⟧</td></tr>
+</tbody></table>
+
+<h3 id="s7">7. Structure</h3>
+<p class="lead">⟦The containers (deployable apps and data stores), their responsibilities, technology and how they talk (C4 level 2). A component view only for a container that is risky or surprising; never classes.⟧</p>
+<figure>
+<div class="dia" data-src="b1_container.architecture.json" style="--w:160mm"></div>
+<figcaption>Figure B1 — ⟦Containers and their communication⟧</figcaption>
+</figure>
+<table>
+<thead><tr><th style="width:34mm">Container</th><th>Responsibility</th><th style="width:34mm">Technology</th><th style="width:26mm">Owner</th></tr></thead>
+<tbody>
+<tr><td>⟦Name⟧</td><td>⟦One sentence⟧</td><td>⟦Language, framework, store⟧</td><td>⟦Team⟧</td></tr>
+</tbody></table>
+
+<h3 id="s8">8. Behaviour</h3>
+<p class="lead">⟦Two or three architecturally significant scenarios at container level: the main flow, one failure, one asynchronous path. State or lifecycle only when start, stop or failure is architectural. No object-level sequences.⟧</p>
+<!-- FIGURE: archify sequence, e.g. diagrams/b2_main_flow.sequence.json; lifecycle as .lifecycle.json -->
+<p>⟦Scenario: trigger, the containers involved in order, the outcome, and what happens when the slowest step fails.⟧</p>
+
+<h3 id="s9">9. Deployment</h3>
+<p class="lead">⟦Containers mapped onto infrastructure for the environment that matters (usually production): regions, clusters, networks, managed services. One figure per environment that differs.⟧</p>
+<!-- FIGURE: archify architecture with region / security-group boundaries, e.g. diagrams/b3_deployment.architecture.json -->
+<table>
+<thead><tr><th style="width:34mm">Container</th><th>Runs on</th><th style="width:28mm">Instances</th><th style="width:38mm">Scaling</th></tr></thead>
+<tbody>
+<tr><td>⟦Name⟧</td><td>⟦Platform, region, network zone⟧</td><td>⟦n, min–max⟧</td><td>⟦Trigger and limit⟧</td></tr>
+</tbody></table>
+
+<h3 id="s10">10. Data and integrations</h3>
+<p class="lead">⟦Which container owns which data, the store type and rough shape, and every external call. No DDL, column types or full payloads; sketch only the contract that drives a trade-off.⟧</p>
+<!-- FIGURE (optional): archify dataflow, e.g. diagrams/b4_data.dataflow.json -->
+<table>
+<thead><tr><th style="width:30mm">Data</th><th style="width:28mm">Owner</th><th style="width:30mm">Store</th><th>Shape and volume</th><th style="width:26mm">Retention</th></tr></thead>
+<tbody>
+<tr><td>⟦Entity group⟧</td><td>⟦Container⟧</td><td>⟦Store type⟧</td><td>⟦Rough shape, rows/day, size⟧</td><td>⟦Period⟧</td></tr>
+</tbody></table>
+<table>
+<thead><tr><th style="width:34mm">Integration</th><th style="width:28mm">Style</th><th>Purpose</th><th style="width:38mm">Failure behaviour</th></tr></thead>
+<tbody>
+<tr><td>⟦System⟧</td><td>⟦Sync REST · event · batch⟧</td><td>⟦Why we call it⟧</td><td>⟦Retry, degrade, queue⟧</td></tr>
+</tbody></table>
+
+<h3 id="s11">11. Alternatives and decisions</h3>
+<p class="lead">⟦Realistic options that were rejected and why; then the accepted decisions with status. Full ADRs live outside the PDF.⟧</p>
+<table>
+<thead><tr><th style="width:40mm">Alternative</th><th>Why not</th></tr></thead>
+<tbody>
+<tr><td>⟦Option⟧</td><td>⟦Which goal or constraint it fails⟧</td></tr>
+</tbody></table>
+<table>
+<thead><tr><th style="width:12mm">ID</th><th>Decision</th><th style="width:22mm">Status</th><th style="width:52mm">Consequence</th></tr></thead>
+<tbody>
+<tr><td>D1</td><td>⟦Decision, one line⟧ (⟦ADR link⟧)</td><td>⟦Proposed · Accepted⟧</td><td>⟦What follows from it⟧</td></tr>
+</tbody></table>
+
+<!-- ======================================================================================= -->
+<h2>Part C — Quality attributes</h2>
+
+<h3 id="s12">12. Quality scenarios</h3>
+<p class="lead">⟦The top three to five quality attributes as measurable scenarios: stimulus, expected response, measure. Performance, availability, security and privacy, observability, cost, compliance — only those that shape the design.⟧</p>
+<table>
+<thead><tr><th style="width:28mm">Attribute</th><th>Scenario (stimulus → response)</th><th style="width:44mm">Measure</th></tr></thead>
+<tbody>
+<tr><td>⟦Performance⟧</td><td>⟦Under peak load, a user does X → the system answers⟧</td><td>⟦p95 &lt; n ms⟧</td></tr>
+<tr><td>⟦Availability⟧</td><td>⟦A zone fails → what degrades, what keeps working⟧</td><td>⟦SLO %, RTO, RPO⟧</td></tr>
+<tr><td>⟦Security⟧</td><td>⟦Threat or obligation → control⟧</td><td>⟦Pointer to threat model⟧</td></tr>
+<tr><td>⟦Observability⟧</td><td>⟦Failure X → how on-call knows from outside⟧</td><td>⟦Alert, dashboard⟧</td></tr>
+</tbody></table>
+
+<h3 id="s13">13. Risks, debt and open questions</h3>
+<p class="lead">⟦What could make this fail, what we knowingly leave behind, and what is still unresolved.⟧</p>
+<table>
+<thead><tr><th style="width:24mm">Kind</th><th>Item</th><th style="width:22mm">Impact</th><th style="width:50mm">Mitigation or owner</th></tr></thead>
+<tbody>
+<tr><td>Risk</td><td>⟦Immature dependency, latency, missing expertise⟧</td><td>⟦High · Med · Low⟧</td><td>⟦Mitigation⟧</td></tr>
+<tr><td>Debt</td><td>⟦Shortcut taken⟧</td><td>⟦—⟧</td><td>⟦When it is paid back⟧</td></tr>
+<tr><td>Open</td><td>⟦Question that could change the design⟧</td><td>⟦—⟧</td><td>⟦Owner, needed by⟧</td></tr>
+</tbody></table>
+
+<!-- ======================================================================================= -->
+<h2>Part D — Delivery</h2>
+
+<h3 id="s14">14. Rollout and capacity</h3>
+<p class="lead">⟦Milestones, who moves first, expected peak and its bottleneck, and how we back out.⟧</p>
+<table>
+<thead><tr><th style="width:22mm">Milestone</th><th>Delivers</th><th style="width:34mm">Exit criterion</th><th style="width:24mm">Target</th></tr></thead>
+<tbody>
+<tr><td>⟦M1⟧</td><td>⟦Scope⟧</td><td>⟦Load test passed, first consumer live⟧</td><td>⟦Mon YYYY⟧</td></tr>
+</tbody></table>
+<!-- FIGURE (optional): Mermaid gantt; short task names (M1), detail stays in the table above -->
+<figure>
+<div class="dia" data-src="d1_rollout.mmd" style="--w:170mm"></div>
+<figcaption>Figure D1 — ⟦Rollout timeline⟧</figcaption>
+</figure>
+<div class="two">
+<div><h4>Capacity</h4><ul><li>⟦Expected peak with a unit, the first bottleneck and its headroom.⟧</li></ul></div>
+<div><h4>Backout</h4><ul><li>⟦Feature flag, dual-run or rollback step and data recovery.⟧</li></ul></div>
+</div>
+<div class="warn"><b>⟦Migration risk.⟧</b> ⟦Consumers that must move, and what happens if they do not.⟧</div>
+
+<!-- APPENDIX (optional): keep only when a term would otherwise be misread; drop it before a diagram -->
+<h2>Appendix</h2>
+<h3 id="glossary">Glossary</h3>
+<table>
+<thead><tr><th style="width:40mm">Term</th><th>Meaning in this document</th></tr></thead>
+<tbody>
+<tr><td>⟦Term⟧</td><td>⟦Definition⟧</td></tr>
+</tbody></table>
+
+</main>
+</body>
+</html>
