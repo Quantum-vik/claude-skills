@@ -12,7 +12,7 @@ Kit (paths relative to this skill's folder, `~/.claude/skills/lld-pdf/`):
 
 | File | Role |
 |---|---|
-| `assets/template.html` | Starting document: the house CSS plus every component, with `[PLACEHOLDER]` text |
+| `assets/template.html` | Starting document: the house CSS plus every component, every placeholder written `⟦what goes here⟧` |
 | `assets/diagrams/` | Example `.mmd` (Mermaid) and `.dot` (Graphviz) sources |
 | `scripts/build.py` | Renders diagrams, inlines them, prints twice to fill contents page numbers, reports sparse pages |
 | `scripts/print.mjs` | Prints HTML to PDF through Chromium (A4, margins, footer) |
@@ -37,14 +37,18 @@ internet (Mermaid loads from jsdelivr).
      (`<h3 id="s1">1. …</h3>`, `s2`, …).
    - One `.toc .row` per section, its `data-for` matching the section's `id`; one `.part` line per Part.
    - Figures are numbered by Part letter: `Figure A1`, `Figure B2`.
-   Done when every section has a contents row and every placeholder from the template is gone.
+   Done when every section has a contents row and no `⟦…⟧` placeholder
+   remains (the build fails on any left in the HTML or a diagram source, ignoring HTML comments; ordinary `[brackets]` are
+   fine).
 4. **Draw the figures** as `diagrams/<letter><n>_<name>.mmd` or `.dot`, following `reference/diagrams.md`, and
    reference each from a `<div class="dia" data-src="…">` inside a `<figure>` with a `<figcaption>`.
 5. **Build:**
    `python3 ~/.claude/skills/lld-pdf/scripts/build.py <name>.html <Name-MV-1234>.pdf --footer "<Short title> · MV-1234"`
-   It exits non-zero on a Mermaid or Graphviz error and warns about any contents row whose section it cannot find.
+   It exits non-zero on a Mermaid or Graphviz error, a leftover `⟦…⟧` placeholder, a contents row whose heading it
+   cannot place, a diagram path outside `diagrams/`, or a timeout. The document's own `<script>`s are dropped before
+   printing.
 6. **Check every page.** `pdftoppm -r 50 -png <pdf> <scratch>/p` and look at each PNG. Done when:
-   - the build printed no warnings and every contents row has a page number;
+   - the build succeeded and every contents row has a page number;
    - no page except the last is mostly empty (the build lists pages under 120 words);
    - no table or diagram runs past the right margin, and diagram text is readable;
    - no Part bar or heading sits alone at the bottom of a page.

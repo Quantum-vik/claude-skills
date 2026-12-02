@@ -23,7 +23,9 @@ below. Units are print units (`mm`, `pt`).
 ```
 
 - Two columns, dotted leaders. `data-for` must equal the section's `id`; `build.py` fills the number.
-- The build finds a section's page by its heading text, so keep the contents label identical to the `h3` text.
+- The build finds a section's page through an invisible marker it prints inside the heading with that `id`, so a
+  wrapped heading or a heading word repeated in prose cannot mislead it. Keep the contents label identical to the
+  `h3` text anyway: readers compare them. A `data-for` with no matching `h2`/`h3` `id` fails the build.
 
 ## Structure
 

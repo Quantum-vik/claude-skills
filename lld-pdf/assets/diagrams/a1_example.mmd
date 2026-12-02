@@ -1,5 +1,5 @@
 flowchart LR
-  UI["Client"] -->|"POST /api/[resource]"| API["View"]
+  UI["Client"] -->|"POST /api/⟦resource⟧"| API["View"]
   API --> BLL["BLL"]
   BLL --> DB[("Database")]
   BLL -->|"enqueue"| Q["Celery task"]
