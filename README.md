@@ -8,6 +8,7 @@ Personal [Claude Code](https://docs.claude.com/en/docs/claude-code) skills. Each
 | [`hld-pdf`](hld-pdf/) | Builds an A4 PDF in the same house format for a high-level design: a 14-section outline (context, architecture, quality attributes, delivery) drawn from arc42, C4 and design-doc practice, with system-context, container, sequence, deployment and data-flow figures rendered by the [archify](https://github.com/tt-a1i/archify) skill as vector SVG |
 | [`api-contract`](api-contract/) | Writes an API contract in a fixed Markdown format (conventions, shared shapes, endpoint summary, one section per endpoint with real captured requests and responses, jobs and events, end-to-end flows, edge cases, FE/BE mismatches, open questions) from the code, with a checker for missing sections, placeholders and leaked secrets |
 | [`stacked-prs`](stacked-prs/) | Splits one large change into a stack of small dependent PRs under a line cap: plans the layers, checks Python import order and cycles between PRs, writes a stack document a new session can work from (per-file change summaries, dependency reasons), cuts the branches without touching the working tree, verifies each branch, merges fixes upward, and tracks the stack afterwards (commits per PR, sync needed, drift, review threads, CI) |
+| [`lean-tests`](lean-tests/) | Writes tests by extending the suite's existing ones: each new behaviour finds its neighbour test and becomes a parametrize row, an assertion or a fixture variant, with a new test only when nothing reaches the code path. Also trims a bloated suite by grouping tests per code path, merging and accounting for every removal |
 
 ## Install
 
@@ -19,6 +20,7 @@ ln -s ~/WorkPersonal/claude-skills/lld-pdf ~/.claude/skills/lld-pdf
 ln -s ~/WorkPersonal/claude-skills/hld-pdf ~/.claude/skills/hld-pdf
 ln -s ~/WorkPersonal/claude-skills/api-contract ~/.claude/skills/api-contract
 ln -s ~/WorkPersonal/claude-skills/stacked-prs ~/.claude/skills/stacked-prs
+ln -s ~/WorkPersonal/claude-skills/lean-tests ~/.claude/skills/lean-tests
 ```
 
 Each skill's `SKILL.md` lists what it needs installed.
