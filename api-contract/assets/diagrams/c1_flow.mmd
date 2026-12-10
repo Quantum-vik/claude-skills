@@ -1,0 +1,12 @@
+%%{init: {"sequence": {"width": 230, "actorMargin": 70, "messageMargin": 28, "noteMargin": 8, "wrap": false}}}%%
+sequenceDiagram
+    participant FE as ⟦Screen⟧
+    participant API as API
+    participant W as ⟦Worker⟧
+    FE->>API: ⟦POST /items/ {name, template_id}⟧
+    Note over API: ⟦validate, save⟧
+    API-->>FE: ⟦201 {id, status: "queued"}⟧
+    API--)W: ⟦process_item (after commit)⟧
+    Note over W: ⟦process, status "ready"⟧
+    FE->>API: ⟦GET /items/{id}/ (poll 3 s)⟧
+    API-->>FE: ⟦200 {status: "ready"}⟧

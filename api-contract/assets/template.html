@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⟦Feature⟧ — API contract — ⟦MV-0000⟧</title>
+<style>
+  :root { --ink:#1b1f24; --muted:#57606a; --rule:#d0d7de; --accent:#0b5cad; --tint:#eef4fb; --warn:#9a6700; --warntint:#fff8e5; --code:#f5f7f9; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Noto Sans", "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; font-size: 9.3pt; line-height: 1.42; margin: 0; }
+  main { margin: 0 auto; }
+  h1 { font-size: 21pt; margin: 0 0 1.5mm; line-height: 1.15; }
+  h2 { font-size: 13.5pt; margin: 6mm 0 2.5mm; padding: 1.6mm 2.5mm; color: #fff; background: var(--accent); border-radius: 2px; break-after: avoid; }
+  h3 { font-size: 11.2pt; margin: 5mm 0 1.8mm; padding-bottom: 0.8mm; border-bottom: 1px solid var(--rule); color: var(--accent); break-after: avoid; }
+  h4 { font-size: 9.8pt; margin: 3.5mm 0 1.2mm; break-after: avoid; }
+  p { margin: 0 0 2mm; }
+  ul, ol { margin: 0 0 2.2mm; padding-left: 5.5mm; }
+  li { margin: 0 0 0.6mm; }
+  code { font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 7.9pt; background: var(--code); padding: 0 1px; border-radius: 2px; }
+  pre { font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 7.4pt; line-height: 1.36; background: var(--code); border: 1px solid var(--rule); border-radius: 3px; padding: 2.4mm 3mm; white-space: pre-wrap; word-break: break-word; margin: 0 0 2.6mm; }
+  pre { break-inside: avoid; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 0.8mm 0 3mm; font-size: 8.1pt; line-height: 1.33; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid var(--rule); padding: 1.1mm 1.6mm; vertical-align: top; text-align: left; }
+  th { background: var(--tint); font-weight: 600; }
+  td code, th code { font-size: 7.4pt; }
+  .meta { font-size: 8.4pt; }
+  .meta td:first-child { width: 30mm; font-weight: 600; background: var(--tint); }
+  .sub { font-size: 11pt; color: var(--muted); margin: 0 0 4mm; }
+  .tag { display: inline-block; font-size: 7.4pt; border: 1px solid var(--rule); border-radius: 3px; padding: 0 1.2mm; color: var(--muted); margin-bottom: 2mm; }
+  .lead { font-size: 9.8pt; }
+  .lead:has(+ figure, + table) { break-after: avoid; }
+  .note { border-left: 3px solid var(--accent); background: var(--tint); padding: 1.6mm 2.6mm; margin: 0 0 2.6mm; break-inside: avoid; }
+  .warn { border-left: 3px solid var(--warn); background: var(--warntint); padding: 1.6mm 2.6mm; margin: 0 0 2.6mm; break-inside: avoid; }
+  figure { margin: 1.5mm 0 3.5mm; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 7.9pt; color: var(--muted); margin-top: 1.2mm; }
+  .dia { display: flex; justify-content: center; }
+  .dia svg { max-width: var(--w, 100%); max-height: var(--h, 225mm); width: auto; height: auto; }
+  .dia[style*="--h"] svg { height: var(--h); }
+  .dia[style*="--w"] svg { width: var(--w); }
+  .split { display: grid; grid-template-columns: var(--left, 70mm) 1fr; gap: 5mm; align-items: start; break-inside: avoid; }
+  .split figure { margin-top: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .toc { columns: 2; column-gap: 8mm; font-size: 8.6pt; margin-top: 1mm; }
+  .toc .part { font-weight: 700; color: var(--accent); margin: 1.6mm 0 0.6mm; break-after: avoid; }
+  .toc .row { display: flex; gap: 2mm; break-inside: avoid; line-height: 1.5; }
+  .toc .row a { color: var(--ink); text-decoration: none; }
+  .toc .row .dots { flex: 1; border-bottom: 1px dotted #9aa4ae; transform: translateY(-1.2mm); }
+  .toc .pg { min-width: 5mm; text-align: right; color: var(--muted); }
+  .uml-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm; margin: 1mm 0 3mm; }
+  .uml { border: 1px solid #8c959f; border-radius: 2px; font-size: 7.4pt; line-height: 1.32; break-inside: avoid; background: #fff; }
+  .uml .hd { background: var(--tint); border-bottom: 1px solid #8c959f; text-align: center; padding: 1mm; }
+  .uml .hd .st { display: block; font-style: italic; color: var(--muted); font-size: 6.8pt; }
+  .uml .hd b { font-size: 8.2pt; }
+  .uml.opt .hd { background: #f3f4f6; }
+  .uml ul { list-style: none; padding: 1.2mm 1.8mm; margin: 0; }
+  .uml li { margin: 0 0 0.4mm; font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 6.8pt; }
+</style>
+</head><body>
+<main>
+
+<!-- COVER -->
+<div class="tag">API Contract · ⟦Backend ↔ frontend⟧</div>
+<h1>⟦Feature⟧ — API contract</h1>
+<div class="sub">⟦One line: which endpoints, for which screens, on which branch⟧</div>
+<table class="meta">
+  <tr><td>Ticket</td><td>⟦MV-0000⟧</td><td style="width:26mm;font-weight:600;background:var(--tint)">Status</td><td>⟦Draft for review⟧</td></tr>
+  <tr><td>Repository</td><td>⟦Repo⟧ · <code>⟦branch-name⟧</code></td><td style="font-weight:600;background:var(--tint)">PR</td><td>⟦PR link or number⟧</td></tr>
+  <tr><td>Code as of</td><td>⟦DD Mon YYYY⟧</td><td style="font-weight:600;background:var(--tint)">Audience</td><td>⟦Frontend, backend, QA⟧</td></tr>
+  <tr><td>Captured on</td><td colspan="3">⟦Sandbox / local copy the responses came from; writes rolled back⟧</td></tr>
+  <tr><td>Feature</td><td colspan="3">⟦Two to four sentences: what the feature does, the main objects it works on, what happens in the background.⟧</td></tr>
+  <tr><td>Related</td><td colspan="3">⟦Links to design docs, flow docs, architecture notes (not repeated here)⟧</td></tr>
+</table>
+
+<!-- CONTENTS: one .row per h3; data-for equals the heading id; build.py fills the page numbers -->
+<h4 style="margin-top:2mm">Contents</h4>
+<div class="toc">
+  <div class="part">Part A — Conventions and shared shapes</div>
+  <div class="row"><a href="#s1">1. Conventions</a><span class="dots"></span><span class="pg" data-for="s1"></span></div>
+  <div class="row"><a href="#s2">2. Shared data shapes</a><span class="dots"></span><span class="pg" data-for="s2"></span></div>
+  <div class="part">Part B — Endpoints</div>
+  <div class="row"><a href="#s3">3. Endpoint summary</a><span class="dots"></span><span class="pg" data-for="s3"></span></div>
+  <div class="row"><a href="#s4">4. ⟦Feature⟧ endpoints</a><span class="dots"></span><span class="pg" data-for="s4"></span></div>
+  <div class="row"><a href="#s5">5. Existing endpoints the feature depends on</a><span class="dots"></span><span class="pg" data-for="s5"></span></div>
+  <div class="part">Part C — Behaviour</div>
+  <div class="row"><a href="#s6">6. Background jobs and events</a><span class="dots"></span><span class="pg" data-for="s6"></span></div>
+  <div class="row"><a href="#s7">7. End-to-end flows</a><span class="dots"></span><span class="pg" data-for="s7"></span></div>
+  <div class="row"><a href="#s8">8. Edge cases</a><span class="dots"></span><span class="pg" data-for="s8"></span></div>
+  <div class="part">Part D — Open items</div>
+  <div class="row"><a href="#s9">9. Frontend / backend contract mismatches</a><span class="dots"></span><span class="pg" data-for="s9"></span></div>
+  <div class="row"><a href="#s10">10. Unresolved questions</a><span class="dots"></span><span class="pg" data-for="s10"></span></div>
+  <div class="row"><a href="#s11">11. Summary</a><span class="dots"></span><span class="pg" data-for="s11"></span></div>
+</div>
+
+<h2>Part A — Conventions and shared shapes</h2>
+
+<h3 id="s1">1. Conventions</h3>
+<p class="lead">⟦One sentence: how every endpoint below authenticates and how it reports errors.⟧</p>
+<h4>1.1 Base path, headers, authentication</h4>
+<table>
+<thead><tr><th style="width:38mm">Item</th><th>Value</th><th style="width:52mm">Source</th></tr></thead>
+<tbody>
+<tr><td>Base path</td><td><code>⟦/api/…⟧</code></td><td><code>⟦urls file⟧</code></td></tr>
+<tr><td><code>Authorization</code></td><td><code>⟦scheme⟧ &lt;token&gt;</code></td><td><code>⟦auth class / middleware⟧</code></td></tr>
+<tr><td><code>⟦Tenant or org header⟧</code></td><td>⟦meaning, or remove the row⟧</td><td><code>⟦middleware⟧</code></td></tr>
+<tr><td><code>Content-Type</code></td><td><code>application/json</code> for POST / PUT</td><td>—</td></tr>
+</tbody></table>
+<table>
+<thead><tr><th style="width:38mm">Failure</th><th style="width:14mm">Status</th><th>Body (captured)</th><th style="width:40mm">Source</th></tr></thead>
+<tbody>
+<tr><td>Invalid or expired token</td><td>⟦401⟧</td><td><code>⟦captured body⟧</code></td><td><code>⟦file⟧</code></td></tr>
+<tr><td>Missing permission</td><td>⟦403⟧</td><td><code>⟦captured body⟧</code></td><td><code>⟦file⟧</code></td></tr>
+</tbody></table>
+<p>⟦One line: how permission levels are decided per method, and which views override it.⟧</p>
+<h4>1.2 Error envelope</h4>
+<table>
+<thead><tr><th style="width:38mm">Error kind</th><th style="width:14mm">Status</th><th>Body</th><th style="width:40mm">Source</th></tr></thead>
+<tbody>
+<tr><td>Request fails validation</td><td>⟦400⟧</td><td><code>⟦shape⟧</code></td><td><code>⟦function⟧</code></td></tr>
+<tr><td>A domain error</td><td>⟦status⟧</td><td><code>⟦shape⟧</code></td><td><code>⟦handler⟧</code></td></tr>
+<tr><td>Unexpected exception</td><td>500</td><td><code>⟦shape⟧</code></td><td><code>⟦handler⟧</code></td></tr>
+</tbody></table>
+<div class="note"><b>Transactions.</b> ⟦Does a failed request roll back everything it wrote?⟧</div>
+<h4>1.3 ⟦Feature⟧ errors</h4>
+<table>
+<thead><tr><th style="width:45mm">Error</th><th>Default <code>msg</code></th><th>Raised when</th></tr></thead>
+<tbody>
+<tr><td><code>⟦ErrorClass or code⟧</code></td><td>⟦verbatim message⟧</td><td>⟦condition⟧</td></tr>
+</tbody></table>
+
+<h3 id="s2">2. Shared data shapes</h3>
+<p class="lead">⟦Which objects more than one endpoint sends or returns.⟧</p>
+<h4>2.1 ⟦Shape name⟧</h4>
+<p>Used by ⟦endpoints⟧.</p>
+<pre><code>{
+  "⟦field⟧": "⟦example⟧"
+}</code></pre>
+<table>
+<thead><tr><th style="width:38mm">Key</th><th style="width:30mm">Type</th><th style="width:26mm">Required</th><th>Rules</th></tr></thead>
+<tbody>
+<tr><td><code>⟦field⟧</code></td><td>⟦type⟧</td><td>⟦yes / no, default …⟧</td><td>⟦validation, enum, limits⟧</td></tr>
+</tbody></table>
+<p>Sources: <code>⟦files and functions⟧</code>.</p>
+
+<h2>Part B — Endpoints</h2>
+
+<h3 id="s3">3. Endpoint summary</h3>
+<p class="lead">⟦How many endpoints the feature adds, which existing ones it relies on, and the events it uses.⟧</p>
+<!-- # cells link to the endpoint h4 ids (e4-1, e5-1, …); scripts/check.py matches them both ways -->
+<table>
+<thead><tr><th style="width:10mm">#</th><th style="width:58mm">Method and URL</th><th>Purpose</th><th style="width:30mm">New / existing</th><th style="width:28mm">Permission</th></tr></thead>
+<tbody>
+<tr><td><a href="#e4-1">4.1</a></td><td><code>⟦METHOD /path⟧</code></td><td>⟦purpose⟧</td><td><b>New</b></td><td>⟦permission⟧</td></tr>
+<tr><td><a href="#e5-1">5.1</a></td><td><code>⟦METHOD /path⟧</code></td><td>⟦purpose⟧</td><td>Existing; ⟦what changed⟧</td><td>⟦permission⟧</td></tr>
+<tr><td><a href="#s6">6</a></td><td>⟦Events / jobs⟧</td><td>⟦purpose⟧</td><td>⟦new / existing⟧</td><td>—</td></tr>
+</tbody></table>
+
+<h3 id="s4">4. ⟦Feature⟧ endpoints</h3>
+<p class="lead">⟦One sentence: what the screens do with these endpoints.⟧</p>
+<!-- ONE BLOCK PER ENDPOINT: h4 id="e4-N"; every bold-led part below is required (scripts/check.py) -->
+<h4 id="e4-1">4.1 <code>⟦METHOD /path⟧</code></h4>
+<p><b>Purpose:</b> ⟦one or two sentences: what the screen gets or does with it⟧. Permission: ⟦permission⟧.</p>
+<table>
+<thead><tr><th style="width:30mm">Param</th><th style="width:16mm">In</th><th style="width:26mm">Type</th><th style="width:24mm">Required</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>⟦name⟧</code></td><td>⟦path / query / body⟧</td><td>⟦type⟧</td><td>⟦yes / no, default⟧</td><td>⟦meaning and validation⟧</td></tr>
+</tbody></table>
+<p><b>Request</b></p>
+<pre><code>⟦METHOD⟧ ⟦/path?query⟧
+Authorization: ⟦scheme⟧ &lt;token&gt;</code></pre>
+<p><b>Response 200</b> (⟦captured / captured, trimmed / rolled back / from code, not captured⟧)</p>
+<pre><code>{
+  "⟦field⟧": "⟦value⟧"
+}</code></pre>
+<table>
+<thead><tr><th style="width:38mm">Response field</th><th style="width:30mm">Type</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>⟦field⟧</code></td><td>⟦type⟧</td><td>⟦meaning; null vs omitted⟧</td></tr>
+</tbody></table>
+<p><b>Errors</b></p>
+<table>
+<thead><tr><th style="width:50mm">Case</th><th style="width:14mm">Status</th><th>Body (captured)</th></tr></thead>
+<tbody>
+<tr><td>⟦case⟧</td><td>⟦status⟧</td><td><code>⟦body⟧</code></td></tr>
+</tbody></table>
+<p><b>Backend processing:</b> <code>⟦View.method⟧</code> → <code>⟦Serializer⟧</code> → <code>⟦service / bll function⟧</code> → … ⟦side effects: DB writes, background jobs, events, external calls; or "Read-only, no writes."⟧</p>
+<p><b>Frontend:</b> ⟦which screen calls it, which fields drive loading / empty / error states, what it caches; or "Not used by the frontend."⟧</p>
+<p>Sources: <code>⟦files and functions⟧</code>.</p>
+
+<h3 id="s5">5. Existing endpoints the feature depends on</h3>
+<p class="lead">Only the parts this feature adds or relies on are described; the rest of each payload is unchanged.</p>
+<h4 id="e5-1">5.1 <code>⟦METHOD /path⟧</code>: ⟦what the feature uses it for⟧</h4>
+<table>
+<thead><tr><th style="width:38mm">Field</th><th>Value for this feature</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>⟦field⟧</code></td><td>⟦value⟧</td><td>⟦notes⟧</td></tr>
+</tbody></table>
+<p>Responses: ⟦statuses and bodies⟧. Permission: ⟦permission⟧. Sources: <code>⟦file⟧</code>.</p>
+
+<h2>Part C — Behaviour</h2>
+
+<h3 id="s6">6. Background jobs and events</h3>
+<p class="lead">⟦What runs after the response, and how the frontend learns it finished.⟧</p>
+<table>
+<thead><tr><th style="width:42mm">Job / task</th><th>Queued by</th><th style="width:30mm">Queue / priority</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td><code>⟦task⟧</code></td><td>⟦endpoint or trigger⟧</td><td>⟦queue⟧</td><td>⟦what it does⟧</td></tr>
+</tbody></table>
+<table>
+<thead><tr><th style="width:42mm">Event</th><th>Payload</th><th>When</th></tr></thead>
+<tbody>
+<tr><td><code>⟦event⟧</code></td><td><code>⟦payload⟧</code></td><td>⟦when⟧</td></tr>
+</tbody></table>
+<div class="note"><b>Waiting for a job.</b> ⟦By id, by event, or by polling, and how often.⟧</div>
+
+<h3 id="s7">7. End-to-end flows</h3>
+<p class="lead">⟦The user flows the screens run, each as a sequence across frontend, API and background work.⟧</p>
+<!-- ONE BLOCK PER FLOW: a Mermaid sequenceDiagram in diagrams/c<n>_<flow>.mmd, then its step table -->
+<h4>7.1 Flow 1: ⟦name⟧</h4>
+<figure>
+<div class="dia" data-src="c1_flow.mmd" style="--h:95mm"></div>
+<figcaption>Figure C1 — ⟦Flow 1 as a sequence⟧</figcaption>
+</figure>
+<table>
+<thead><tr><th style="width:6mm">#</th><th>Trigger (FE)</th><th>Call and payload</th><th>Backend</th><th style="width:14mm">Response</th><th>Next</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>⟦user action⟧</td><td>⟦section ref + key payload⟧</td><td>⟦what happens⟧</td><td>⟦status⟧</td><td>⟦next step⟧</td></tr>
+</tbody></table>
+<p>Outcome: ⟦one line⟧.</p>
+
+<h3 id="s8">8. Edge cases</h3>
+<table>
+<thead><tr><th style="width:52mm">Case</th><th>Behaviour</th><th style="width:44mm">Source</th></tr></thead>
+<tbody>
+<tr><td>⟦case⟧</td><td>⟦behaviour⟧</td><td><code>⟦function⟧</code></td></tr>
+</tbody></table>
+
+<h2>Part D — Open items</h2>
+
+<h3 id="s9">9. Frontend / backend contract mismatches</h3>
+<table>
+<thead><tr><th style="width:9mm">#</th><th>Mismatch</th><th>Effect</th><th style="width:28mm">Status</th></tr></thead>
+<tbody>
+<tr><td>M1</td><td>⟦mismatch⟧</td><td>⟦effect⟧</td><td>⟦Open / Resolved / FE obligation⟧</td></tr>
+</tbody></table>
+
+<h3 id="s10">10. Unresolved questions</h3>
+<table>
+<thead><tr><th style="width:9mm">#</th><th>Question</th></tr></thead>
+<tbody>
+<tr><td>Q1</td><td>⟦decision to make, with the evidence⟧</td></tr>
+</tbody></table>
+
+<h3 id="s11">11. Summary</h3>
+<p><b>Endpoints documented:</b> ⟦n new, n existing, events⟧.</p>
+<p><b>Contract mismatches:</b> ⟦n⟧ (section 9). ⟦One line on which are open.⟧</p>
+<p><b>Unresolved questions:</b> ⟦n⟧ (section 10), mainly ⟦themes⟧.</p>
+<div class="note"><b>Verification:</b> ⟦which requests and responses were captured live, which inside a rolled-back transaction, which were read from code; date and environment⟧.</div>
+
+</main>
+</body>
+</html>
